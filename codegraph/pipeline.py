@@ -136,6 +136,16 @@ def analyze_path(root: str | Path) -> Analysis:
             resolved_module = _relative_import(item, binding)
             candidates = module_candidates.get(resolved_module, [])
             if binding.member and binding.member != "*":
+                if len(candidates) > 1:
+                    analysis.warnings.append(
+                        Warning(
+                            item.path,
+                            binding.line,
+                            "AMBIGUOUS_IMPORT",
+                            f"Module {resolved_module!r} exists in multiple roots",
+                        )
+                    )
+                    continue
                 member_candidates = symbol_names.get((resolved_module, binding.member), [])
                 if len(member_candidates) == 1:
                     target_symbol: Symbol | None = member_candidates[0]

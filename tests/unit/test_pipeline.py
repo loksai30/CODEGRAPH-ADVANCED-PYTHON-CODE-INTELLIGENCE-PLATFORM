@@ -245,6 +245,23 @@ def test_ambiguous_module_roots_are_not_resolved(tmp_path) -> None:
     assert any(warning.kind == "AMBIGUOUS_IMPORT" for warning in analysis.warnings)
 
 
+def test_member_import_from_ambiguous_module_roots_is_not_resolved(tmp_path) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "shared.py").write_text("def run(): return True\n", encoding="utf-8")
+    (tmp_path / "src/shared.py").write_text("", encoding="utf-8")
+    (tmp_path / "caller.py").write_text(
+        "from shared import run\ndef caller(): return run()\n",
+        encoding="utf-8",
+    )
+
+    analysis = analyze_path(tmp_path)
+    graph = CodeGraph(analysis.symbols, analysis.edges)
+    caller = next(symbol for symbol in analysis.symbols.values() if symbol.name == "caller")
+
+    assert not [edge for edge in graph.outgoing[caller.id] if edge.kind == "CALLS"]
+    assert any(warning.kind == "AMBIGUOUS_IMPORT" for warning in analysis.warnings)
+
+
 def test_aliased_base_and_star_import_are_conservative(tmp_path) -> None:
     (tmp_path / "base.py").write_text(
         "class Parent:\n    def work(self): return True\n",
