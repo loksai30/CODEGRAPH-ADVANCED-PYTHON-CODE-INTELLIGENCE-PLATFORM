@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codegraph-advanced-python"
+version = "0.1.0"
+description = "Evidence-backed static code exploration and impact analysis for Python"
+requires-python = ">=3.11"
+dependencies = [
+  "plotly==7.3.0",
+  "streamlit==1.69.0",
+]
+
+[project.scripts]
+codegraph = "codegraph.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["codegraph*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=codegraph --cov-report=term-missing"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+check_untyped_defs = true
