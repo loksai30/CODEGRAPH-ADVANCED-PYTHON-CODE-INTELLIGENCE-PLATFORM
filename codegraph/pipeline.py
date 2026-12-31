@@ -21,7 +21,7 @@ from .analysis import (
 from .models import Analysis, Edge, Symbol, Warning
 
 
-def _relative_import(source: ParsedFile, binding: ImportBinding) -> str:
+def _relative_import(source: ParsedFile, binding: ImportBinding) -> str | None:
     if binding.level == 0:
         return binding.module
     parts = source.module.split(".")
@@ -29,6 +29,8 @@ def _relative_import(source: ParsedFile, binding: ImportBinding) -> str:
         package = parts
     else:
         package = parts[:-1]
+    if binding.level > len(package):
+        return None
     keep = max(0, len(package) - binding.level + 1)
     return (
         ".".join([*package[:keep], *binding.module.split(".")])
@@ -134,6 +136,16 @@ def analyze_path(root: str | Path) -> Analysis:
                 )
                 continue
             resolved_module = _relative_import(item, binding)
+            if resolved_module is None:
+                analysis.warnings.append(
+                    Warning(
+                        item.path,
+                        binding.line,
+                        "INVALID_RELATIVE_IMPORT",
+                        "Relative import traverses beyond the package root",
+                    )
+                )
+                continue
             candidates = module_candidates.get(resolved_module, [])
             if binding.member and binding.member != "*":
                 if len(candidates) > 1:

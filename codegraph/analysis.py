@@ -66,6 +66,11 @@ def _function_local_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[s
         def visit_Nonlocal(self, child: ast.Nonlocal) -> None:
             names.update(child.names)
 
+        def visit_ExceptHandler(self, child: ast.ExceptHandler) -> None:
+            if child.name:
+                names.add(child.name)
+            self.generic_visit(child)
+
         def visit_FunctionDef(self, child: ast.FunctionDef) -> None:
             if child is node:
                 for statement in child.body:
