@@ -92,6 +92,27 @@ def test_parameters_and_nested_scopes_shadow_module_names(tmp_path) -> None:
     assert not [edge for edge in graph.outgoing[unrelated.id] if edge.kind == "CALLS"]
 
 
+def test_exception_handler_binding_shadows_module_name(tmp_path) -> None:
+    (tmp_path / "module.py").write_text(
+        "def helper(): return True\n"
+        "def caller():\n"
+        "    try: raise ValueError()\n"
+        "    except ValueError as helper: pass\n"
+        "    return helper()\n",
+        encoding="utf-8",
+    )
+
+    analysis = analyze_path(tmp_path)
+    graph = CodeGraph(analysis.symbols, analysis.edges)
+    caller = next(symbol for symbol in analysis.symbols.values() if symbol.name == "caller")
+
+    assert not [edge for edge in graph.outgoing[caller.id] if edge.kind == "CALLS"]
+    assert any(
+        warning.kind == "UNRESOLVED_CALL" and "local binding" in warning.message
+        for warning in analysis.warnings
+    )
+
+
 def test_decorator_and_default_argument_calls_are_not_function_calls(tmp_path) -> None:
     (tmp_path / "module.py").write_text(
         "def setup(): return True\n@setup()\ndef target(value=setup()): return value\n",
@@ -228,6 +249,22 @@ def test_src_root_and_relative_import_resolution(tmp_path) -> None:
             )
         ]
     )
+
+
+def test_relative_import_beyond_package_root_is_not_resolved(tmp_path) -> None:
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "target.py").write_text("def run(): return True\n", encoding="utf-8")
+    (tmp_path / "pkg/mod.py").write_text(
+        "from ....target import run\ndef caller(): return run()\n",
+        encoding="utf-8",
+    )
+
+    analysis = analyze_path(tmp_path)
+    graph = CodeGraph(analysis.symbols, analysis.edges)
+    caller = next(symbol for symbol in analysis.symbols.values() if symbol.name == "caller")
+
+    assert not [edge for edge in graph.outgoing[caller.id] if edge.kind == "CALLS"]
+    assert any(warning.kind == "INVALID_RELATIVE_IMPORT" for warning in analysis.warnings)
 
 
 def test_ambiguous_module_roots_are_not_resolved(tmp_path) -> None:

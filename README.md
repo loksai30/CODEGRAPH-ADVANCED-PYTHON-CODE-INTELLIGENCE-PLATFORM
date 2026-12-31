@@ -50,6 +50,9 @@ Dependencies are pinned in `requirements.txt` and `requirements-dev.txt`.
 
 ## Run the application
 
+For a step-by-step local, CLI, testing, and Docker guide, see
+[RUNBOOK.md](RUNBOOK.md).
+
 ```bash
 streamlit run app.py
 ```
